@@ -1,0 +1,29 @@
+Received: from mail.suspicious-relay.ru (mail.suspicious-relay.ru [45.33.32.156])
+        by mx.google.com with ESMTPS id x12si123456
+        for <victim@gmail.com>; Mon, 15 Jan 2024 09:00:00 -0800 (PST)
+Received: from localhost (localhost [127.0.0.1])
+        by mail.suspicious-relay.ru with ESMTP id abc123
+        for <victim@gmail.com>; Mon, 15 Jan 2024 17:00:00 +0000
+Return-Path: <bounce@suspicious-relay.ru>
+From: "PayPal Security Team" <security@paypa1.com>
+To: victim@gmail.com
+Reply-To: attacker.collect@protonmail.com
+Subject: =?UTF-8?B?VXJnZW50OiBZb3VyIGFjY291bnQgaGFzIGJlZW4gbGltaXRlZA==?=
+Date: Mon, 15 Jan 2024 09:00:00 -0800
+Message-ID: <fake.msg.id.99999@suspicious-relay.ru>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+X-Mailer: Microsoft Outlook 16.0
+X-Originating-IP: 192.168.99.1
+Authentication-Results: mx.google.com;
+       spf=fail (domain of security@paypa1.com does not designate 45.33.32.156 as permitted sender) smtp.mailfrom=security@paypa1.com;
+       dkim=none;
+       dmarc=fail (p=REJECT) header.from=paypa1.com
+
+<!DOCTYPE html>
+<html>
+<body>
+<p>Dear Customer, your PayPal account has been limited.</p>
+<p>Click <a href="http://paypa1-verify.xyz/login">here</a> to verify.</p>
+</body>
+</html>

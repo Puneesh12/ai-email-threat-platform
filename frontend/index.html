@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmailShield AI — Threat Investigation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ── SIDEBAR ───────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon"><i class="ti ti-shield-bolt"></i></div>
+        <div>
+          <div class="logo-name">EmailShield</div>
+          <div class="logo-sub">AI Platform</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-section">Investigate</div>
+        <a class="nav-item active" data-page="dashboard">
+          <i class="ti ti-layout-dashboard"></i> Dashboard
+        </a>
+        <a class="nav-item" data-page="analyze">
+          <i class="ti ti-mail-search"></i> Analyze Email
+        </a>
+
+        <div class="nav-section">Intelligence</div>
+        <a class="nav-item" data-page="ioc">
+          <i class="ti ti-world-search"></i> IOC Lookup
+        </a>
+        <a class="nav-item" data-page="campaigns">
+          <i class="ti ti-timeline"></i> Campaigns
+        </a>
+
+        <div class="nav-section">Reports</div>
+        <a class="nav-item" data-page="reports">
+          <i class="ti ti-file-description"></i> Reports
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="engine-dot"></span>
+        <span class="engine-label" id="engineStatus">connecting...</span>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ──────────────────────────────────────────────── -->
+    <div class="main">
+
+      <!-- Topbar -->
+      <header class="topbar">
+        <div>
+          <div class="topbar-title" id="pageTitle">threat_investigation_dashboard</div>
+          <div class="topbar-sub">AI-assisted email forensics · MITRE ATT&CK mapped</div>
+        </div>
+        <span class="phase-badge">PHASE 1 — ACTIVE</span>
+      </header>
+
+      <!-- ── PAGE: DASHBOARD ──────────────────────────────────── -->
+      <div class="page active" id="page-dashboard">
+        <div class="content">
+
+          <!-- Metrics -->
+          <div class="metrics">
+            <div class="metric-card" data-color="cyan">
+              <div class="metric-label">Emails Analyzed</div>
+              <div class="metric-val" id="m-total">0</div>
+            </div>
+            <div class="metric-card" data-color="red">
+              <div class="metric-label">Threats Detected</div>
+              <div class="metric-val" id="m-threats">0</div>
+            </div>
+            <div class="metric-card" data-color="amber">
+              <div class="metric-label">Auth Failures</div>
+              <div class="metric-val" id="m-authfail">0</div>
+            </div>
+            <div class="metric-card" data-color="green">
+              <div class="metric-label">Flags Raised</div>
+              <div class="metric-val" id="m-flags">0</div>
+            </div>
+          </div>
+
+          <!-- Upload + Queue -->
+          <div class="grid2">
+            <div class="col">
+              <div class="card">
+                <div class="card-title"><i class="ti ti-file-upload"></i> Upload for Investigation</div>
+                <div class="upload-zone" id="uploadZone">
+                  <input type="file" id="fileInput" accept=".eml" hidden />
+                  <i class="ti ti-mail-forward upload-icon"></i>
+                  <div class="upload-label">Drop .eml file here</div>
+                  <div class="upload-hint">Headers extracted · Flags detected · AI triaged</div>
+                  <button class="upload-btn" id="uploadBtn">Select .eml file</button>
+                </div>
+                <div class="upload-progress hidden" id="uploadProgress">
+                  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                  <div class="progress-label" id="progressLabel">Parsing headers...</div>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:1rem">
+                <div class="card-title"><i class="ti ti-list-details"></i> Investigation Queue</div>
+                <div class="queue" id="queue">
+                  <div class="queue-empty">No emails analyzed yet. Upload an EML to begin.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Results panel -->
+            <div class="col" id="resultsPanel">
+              <div class="results-empty">
+                <i class="ti ti-mail-search results-empty-icon"></i>
+                <div class="results-empty-title">No analysis yet</div>
+                <div class="results-empty-sub">Upload an EML file to see full forensic breakdown</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── PAGE: ANALYZE (alias — just switches to dashboard+scroll) -->
+      <div class="page" id="page-analyze">
+        <div class="content">
+          <div class="card">
+            <div class="card-title"><i class="ti ti-mail-search"></i> Analyze Email</div>
+            <div class="upload-zone" id="uploadZone2">
+              <input type="file" id="fileInput2" accept=".eml" hidden />
+              <i class="ti ti-mail-forward upload-icon"></i>
+              <div class="upload-label">Drop .eml file here</div>
+              <div class="upload-hint">Full forensic analysis · SPF/DKIM/DMARC · AI verdict</div>
+              <button class="upload-btn" id="uploadBtn2">Select .eml file</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: IOC LOOKUP ─────────────────────────────────── -->
+      <div class="page" id="page-ioc">
+        <div class="content">
+          <div class="card">
+            <div class="card-title"><i class="ti ti-world-search"></i> IOC Lookup</div>
+            <div class="coming-soon">
+              <i class="ti ti-radar coming-soon-icon"></i>
+              <div class="coming-soon-title">Coming in Phase 5</div>
+              <div class="coming-soon-sub">VirusTotal · AbuseIPDB · URLScan enrichment</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: CAMPAIGNS ──────────────────────────────────── -->
+      <div class="page" id="page-campaigns">
+        <div class="content">
+          <div class="card">
+            <div class="card-title"><i class="ti ti-timeline"></i> Campaign Tracking</div>
+            <div class="coming-soon">
+              <i class="ti ti-timeline coming-soon-icon"></i>
+              <div class="coming-soon-title">Coming in Phase 8</div>
+              <div class="coming-soon-sub">Similar email clustering · Campaign correlation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: REPORTS ────────────────────────────────────── -->
+      <div class="page" id="page-reports">
+        <div class="content">
+          <div class="card">
+            <div class="card-title"><i class="ti ti-file-description"></i> Investigation Reports</div>
+            <div class="coming-soon">
+              <i class="ti ti-file-description coming-soon-icon"></i>
+              <div class="coming-soon-title">Coming in Phase 7</div>
+              <div class="coming-soon-sub">PDF report generation · MITRE ATT&CK mapping</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
