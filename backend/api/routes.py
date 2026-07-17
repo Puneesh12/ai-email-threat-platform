@@ -5,6 +5,12 @@ CURRENT ROUTES (Phase 1):
   GET  /api/v1/health    → confirm API is running
   POST /api/v1/analyze   → upload EML, get full analysis JSON
 
+PHASE 2 ROUTES:
+  POST /api/v1/auth-check → validate SPF/DKIM/DMARC
+
+PHASE 3 ROUTES (NEW):
+  POST /api/v1/extract-iocs → extract URLs, IPs, hashes, emails
+
 FUTURE ROUTES (added per phase):
   POST /api/v1/ioc/lookup      → Phase 5: VirusTotal/AbuseIPDB enrichment
   POST /api/v1/ai/investigate  → Phase 6: Groq AI triage
@@ -23,7 +29,9 @@ from pydantic import BaseModel
 from typing import Optional
 from backend.core.email_parser import parse_eml
 from backend.core.spf_dkim_dmarc import validate_email_auth
+from backend.core.ioc_extractor import IOCExtractor
 from backend.models.email_analysis import EmailAnalysisResult
+from backend.models.ioc import IOCExtraction, IOCDetail, IOCSummary
 
 router = APIRouter()
 
@@ -202,3 +210,107 @@ async def auth_check(request: AuthCheckRequest):
         dmarc=DMARCResult(**result['dmarc']),
         summary=summary
     )
+
+
+# ── PHASE 3: IOC Extraction ────────────────────────────────────────────────
+
+class IOCExtractionRequest(BaseModel):
+    """Request body for IOC extraction."""
+    content: str = None
+    email_subject: str = ""
+    email_body: str = ""
+    email_headers: str = ""
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "email_subject": "Urgent: Verify Your Account",
+                "email_body": "Click here: https://phishing.com/login\nC2: 8.8.8.8",
+                "email_headers": "From: attacker@evil.com\nReply-To: malware@domain.com"
+            }
+        }
+
+
+@router.post("/extract-iocs", response_model=IOCExtraction)
+async def extract_iocs(request: IOCExtractionRequest):
+    """
+    Extract Indicators of Compromise (IOCs) from email content.
+    
+    PHASE 3: IOC EXTRACTION
+    
+    Extracts the following indicators:
+      • URLs (http/https with protocols, ports, paths)
+      • IP addresses (IPv4 and IPv6, public only)
+      • Email addresses (normalized to lowercase)
+      • File hashes (MD5, SHA1, SHA256)
+      • Domain names (including subdomains)
+    
+    USAGE:
+      POST /api/v1/extract-iocs
+      {
+        "email_subject": "Invoice from vendor",
+        "email_body": "Download: http://malware.com/invoice.exe\nSHA256: abc123...",
+        "email_headers": "From: vendor@evil.com"
+      }
+    
+    RETURNS:
+      {
+        "summary": { "urls_count": 1, "domains_count": 1, ... },
+        "details": { "urls": [...], "domains": [...], ... }
+      }
+    
+    FILTERING:
+      • Private IPs (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are FILTERED
+      • Local domains (.local, .internal, .test) are FILTERED
+      • Invalid email domains (.test, .local, .invalid) are FILTERED
+      
+    WHY THIS ENDPOINT:
+      1. Extracts actionable indicators for threat intelligence
+      2. Prepares data for Phase 5 (VirusTotal, URLScan lookups)
+      3. Can be used standalone or as part of full /analyze workflow
+      4. Enables rapid triage of phishing/malware campaigns
+    """
+    # Combine all content for extraction
+    combined_content = "\n".join([
+        request.email_subject or "",
+        request.email_body or "",
+        request.email_headers or "",
+        request.content or ""
+    ])
+    
+    if not combined_content.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="No content provided. Include email_subject, email_body, or email_headers."
+        )
+    
+    # Extract IOCs
+    extractor = IOCExtractor()
+    extracted = extractor.extract_all(combined_content)
+    
+    # Build summary
+    summary = IOCSummary(
+        urls_count=len(extracted['urls']),
+        domains_count=len(extracted['domains']),
+        ips_v4_count=len(extracted['ips_v4']),
+        ips_v6_count=len(extracted['ips_v6']),
+        emails_count=len(extracted['emails']),
+        md5_count=len(extracted['md5']),
+        sha1_count=len(extracted['sha1']),
+        sha256_count=len(extracted['sha256']),
+        total_iocs=sum(len(iocs) for iocs in extracted.values())
+    )
+    
+    # Build details
+    details = IOCDetail(
+        urls=sorted(list(extracted['urls'])),
+        domains=sorted(list(extracted['domains'])),
+        ips_v4=sorted(list(extracted['ips_v4'])),
+        ips_v6=sorted(list(extracted['ips_v6'])),
+        emails=sorted(list(extracted['emails'])),
+        md5=sorted(list(extracted['md5'])),
+        sha1=sorted(list(extracted['sha1'])),
+        sha256=sorted(list(extracted['sha256']))
+    )
+    
+    return IOCExtraction(summary=summary, details=details)
